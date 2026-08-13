@@ -1,0 +1,6 @@
+# node_modules is ignored by default.
+pnpm-lock.yaml
+dist
+
+# The brief, as handed to us. Not ours to reformat.
+problems.md

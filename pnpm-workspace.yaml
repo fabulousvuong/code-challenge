@@ -1,0 +1,5 @@
+# pnpm blocks postinstall scripts unless a package is allowed here. esbuild
+# (via Vitest) needs its to unpack the platform binary. Nothing else in the
+# tree runs a script, so `pnpm install` needs no compiler toolchain at all.
+allowBuilds:
+  esbuild: true

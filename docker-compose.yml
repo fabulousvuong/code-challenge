@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: code_challenge_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: code_challenge
+    ports:
+      # 55432, not 5432, so it can't collide with a Postgres the reviewer
+      # already has running. This is also how the host test suite reaches it.
+      - '55432:5432'
+    volumes:
+      - code_challenge_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'postgres', '-d', 'code_challenge']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      target: dev
+    container_name: code_challenge_api
+    environment:
+      # Container-to-container, so the service name and the internal port.
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/code_challenge
+      # Compose interpolates from the host .env if there is one. The fallback
+      # is what makes `make dev` work on a fresh clone with no setup at all.
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-do-not-ship-this-anywhere}
+      PORT: 4000
+      NODE_ENV: development
+    ports:
+      - '4000:4000'
+    volumes:
+      # Source only. node_modules stays the container's own — mounting the
+      # whole directory would shadow it with the host's copy.
+      - ./src:/app/src
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  code_challenge_pg_data:
